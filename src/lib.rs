@@ -138,8 +138,7 @@ impl Xoroshiro256State {
                 init_key[i]
             } else {
                 // LCG step: wraps on overflow (matches C semantics)
-                last
-                    .wrapping_mul(6_364_136_223_846_793_005_u64)
+                last.wrapping_mul(6_364_136_223_846_793_005_u64)
                     .wrapping_add(1)
             };
             *slot = val;
@@ -163,7 +162,7 @@ impl Xoroshiro256State {
     ///
     /// This is the fast, non-crypto output function.
     #[inline]
-    pub fn next_u64(&mut self) -> u64 {
+    pub const fn next_u64(&mut self) -> u64 {
         // starstar output function
         let result = Self::rotl(self.parts[1].wrapping_mul(5), 7).wrapping_mul(9);
         let t = self.parts[1] << 17;

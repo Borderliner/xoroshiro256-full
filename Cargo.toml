@@ -1,6 +1,6 @@
 [package]
 name = "xoroshiro256-full"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 description = "⚡ **Fast**, 🧪 **deterministic**, and 🧰 **ergonomic** implementation of **xoroshiro256**** with **no bit waste**."
 keywords = ["rng", "random", "xoroshiro", "prng", "deterministic"]
