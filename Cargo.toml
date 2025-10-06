@@ -1,0 +1,30 @@
+[package]
+name = "xoroshiro256-full"
+version = "0.1.0"
+edition = "2024"
+description = "⚡ **Fast**, 🧪 **deterministic**, and 🧰 **ergonomic** implementation of **xoroshiro256**** with **no bit waste**."
+authors = ["Mohammadreza Hajianpour"]
+repository = "https://github.com/Borderliner/xoroshiro256-full"
+license = "Apache-2.0"
+readme = "README.md"
+publish = true
+
+[features]
+default = []
+serde = ["dep:serde"]
+rand_core = ["dep:rand_core"]
+crypto = ["dep:rand_chacha", "dep:getrandom", "rand_core"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"], optional = true }
+rand_core = { version = "0.6", optional = true }
+rand_chacha = { version = "0.3", optional = true }
+getrandom = { version = "0.2", optional = true }
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[package.metadata.test]
+default-features = false
+features = ["rand_core", "serde", "crypto"]
