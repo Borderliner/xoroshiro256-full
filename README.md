@@ -5,24 +5,26 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](#license)
 [![CI](https://github.com/Borderliner/xoroshiro256-full/actions/workflows/ci.yml/badge.svg)](https://github.com/Borderliner/xoroshiro256-full/actions/workflows/ci.yml)
 
-> ⚡ **Fast**, 🧪 **deterministic**, and 🧰 **ergonomic** implementation of **xoroshiro256**** with **no bit waste**. Not cryptographically secure. For CSPRNG, enable the `crypto` feature and use `CryptoRng256` (ChaCha20).
+> ⚡ **Fast**, 🧪 **deterministic**, and 🧰 **ergonomic** implementation of **xoroshiro256\*\*** with **no bit waste**. Not cryptographically secure. For CSPRNG, enable the `crypto` feature and use `CryptoRng256` (ChaCha20).
 
 ---
 
 ## ✨ Highlights
 
-* 🚀 **xoroshiro256** core with 256-bit state (`4 × u64`).
-* 🧩 **Optional integrations** via Cargo features:
+- 🚀 **xoroshiro256** core with 256-bit state (`4 × u64`).
+- 🧩 **Optional integrations** via Cargo features:
 
-  * `rand_core` — implements `rand_core::RngCore` and `SeedableRng`.
-  * `serde` — enables `Serialize`/`Deserialize` for `Xoroshiro256State` (core state only).
-  * `crypto` — provides `CryptoRng256` (ChaCha20) for cryptographic use.
-* ♻️ **No bit waste** when `rand_core` is enabled:
+  - `rand_core` — implements `rand_core::RngCore` and `SeedableRng`.
+  - `serde` — enables `Serialize`/`Deserialize` for `Xoroshiro256State` (core state only).
+  - `crypto` — provides `CryptoRng256` (ChaCha20) for cryptographic use.
 
-  * `next_u32()` returns the high 32 bits first and **caches** the low 32 for the next call.
-  * `fill_bytes()` **caches** any unused tail (≤ 7 bytes) and reuses them on the next call.
-* 🧱 `#![forbid(unsafe_code)]` — zero unsafe.
-* 🧪 **Comprehensive tests** incl. determinism, buffer behavior, and anti-waste checks.
+- ♻️ **No bit waste** when `rand_core` is enabled:
+
+  - `next_u32()` returns the high 32 bits first and **caches** the low 32 for the next call.
+  - `fill_bytes()` **caches** any unused tail (≤ 7 bytes) and reuses them on the next call.
+
+- 🧱 `#![forbid(unsafe_code)]` — zero unsafe.
+- 🧪 **Comprehensive tests** incl. determinism, buffer behavior, and anti-waste checks.
 
 > ℹ️ The internal caches for anti-waste are **not serialized** with `serde`; only the 256-bit xoroshiro state is preserved. See details below.
 
@@ -91,22 +93,23 @@ let x = crng.next_u64();
 
 ### `Xoroshiro256State`
 
-* **State**: `parts: [u64; 4]` (256 bits).
-* **Constructors**:
+- **State**: `parts: [u64; 4]` (256 bits).
+- **Constructors**:
 
-  * `init([u64; 4], key_length: usize)` — seed with up to 4 words; missing words are derived with an LCG. All-zero state is auto-fixed with a non-zero constant.
-  * *(with `rand_core`)* `seed_from_u64(u64)` — SplitMix64-like expansion into 256 bits.
-  * *(with `rand_core`)* `from_seed([u8; 32])` — exact little-endian seeds.
-* **Core step**: `next_u64() -> u64` — xoroshiro256** starstar output.
-* **State dump**: `genrand_uint256_to_buf(&mut [u8])` — current 256-bit state in little-endian order (does **not** step the generator).
+  - `init([u64; 4], key_length: usize)` — seed with up to 4 words; missing words are derived with an LCG. All-zero state is auto-fixed with a non-zero constant.
+  - _(with `rand_core`)_ `seed_from_u64(u64)` — SplitMix64-like expansion into 256 bits.
+  - _(with `rand_core`)_ `from_seed([u8; 32])` — exact little-endian seeds.
 
-### `CryptoRng256` *(feature = `crypto`)*
+- **Core step**: `next_u64() -> u64` — xoroshiro256\*\* starstar output.
+- **State dump**: `genrand_uint256_to_buf(&mut [u8])` — current 256-bit state in little-endian order (does **not** step the generator).
 
-* Wrapper around `ChaCha20Rng` with:
+### `CryptoRng256` _(feature = `crypto`)_
 
-  * `from_os()` — seed from OS entropy.
-  * `from_seed([u8; 32])` — deterministic seed.
-  * `fill_bytes`, `next_u64`, `next_u32` via `RngCore`.
+- Wrapper around `ChaCha20Rng` with:
+
+  - `from_os()` — seed from OS entropy.
+  - `from_seed([u8; 32])` — deterministic seed.
+  - `fill_bytes`, `next_u64`, `next_u32` via `RngCore`.
 
 ---
 
@@ -114,23 +117,24 @@ let x = crng.next_u64();
 
 When `rand_core` is enabled, this crate adds two **ephemeral caches** inside `Xoroshiro256State`:
 
-* `u32_spare: Option<u32>` —
+- `u32_spare: Option<u32>` —
 
-  * `next_u32()` generates one `u64` and returns the **high 32** bits immediately, caching the **low 32** for the next call. Two `next_u32()` calls equal one `next_u64()`.
-* `byte_spare: [u8; 8]` + `byte_spare_len: u8` —
+  - `next_u32()` generates one `u64` and returns the **high 32** bits immediately, caching the **low 32** for the next call. Two `next_u32()` calls equal one `next_u64()`.
 
-  * `fill_bytes()` writes full `u64` chunks, then uses a tail from a new `u64` if needed. **Any leftover bytes** (≤ 7) are cached and **prepended** on the next `fill_bytes()` call.
+- `byte_spare: [u8; 8]` + `byte_spare_len: u8` —
 
-**Serialization note (`serde`)**: these caches are *not* part of the algorithmic state and are **skipped** during serialization. Only the 256-bit xoroshiro state is serialized, which is what you want for reproducibility.
+  - `fill_bytes()` writes full `u64` chunks, then uses a tail from a new `u64` if needed. **Any leftover bytes** (≤ 7) are cached and **prepended** on the next `fill_bytes()` call.
+
+**Serialization note (`serde`)**: these caches are _not_ part of the algorithmic state and are **skipped** during serialization. Only the 256-bit xoroshiro state is serialized, which is what you want for reproducibility.
 
 ---
 
 ## ✅ Behavior & Guarantees
 
-* **Determinism**: Same seed → same sequence. Tests validate equivalence across multiple draws.
-* **Non-crypto**: xoroshiro256** is *not* cryptographically secure. Use `CryptoRng256` for security-sensitive contexts.
-* **Endian**: All byte conversions are **little-endian**.
-* **Zero-unsafe**: The crate forbids `unsafe`.
+- **Determinism**: Same seed → same sequence. Tests validate equivalence across multiple draws.
+- **Non-crypto**: xoroshiro256\** is *not\* cryptographically secure. Use `CryptoRng256` for security-sensitive contexts.
+- **Endian**: All byte conversions are **little-endian**.
+- **Zero-unsafe**: The crate forbids `unsafe`.
 
 ---
 
@@ -138,11 +142,11 @@ When `rand_core` is enabled, this crate adds two **ephemeral caches** inside `Xo
 
 This repository includes:
 
-* Seed determinism tests.
-* Buffer behavior tests.
-* `rand_core` integration tests for variable buffer lengths.
-* Anti–bit-waste tests ensuring `next_u32()` and `fill_bytes()` consume exactly what `next_u64()` would.
-* `crypto` tests for basic behavior and reproducibility with fixed seeds.
+- Seed determinism tests.
+- Buffer behavior tests.
+- `rand_core` integration tests for variable buffer lengths.
+- Anti–bit-waste tests ensuring `next_u32()` and `fill_bytes()` consume exactly what `next_u64()` would.
+- `crypto` tests for basic behavior and reproducibility with fixed seeds.
 
 Run locally:
 
@@ -172,7 +176,7 @@ let b = rng.next_u64();
 assert_ne!(a, b);
 ```
 
-### 2) Serialize/deserialize state *(feature = `serde`)*
+### 2) Serialize/deserialize state _(feature = `serde`)_
 
 ```rust
 # #[cfg(feature = "serde")] {
@@ -191,7 +195,7 @@ let _ = s2.rng.next_u64();
 # }
 ```
 
-### 3) Streaming bytes with no waste *(feature = `rand_core`)*
+### 3) Streaming bytes with no waste _(feature = `rand_core`)_
 
 ```rust
 # #[cfg(feature="rand_core")] {
@@ -215,7 +219,7 @@ assert_eq!(all, control);
 # }
 ```
 
-### 4) `next_u32()` pairs to one `u64` *(feature = `rand_core`)*
+### 4) `next_u32()` pairs to one `u64` _(feature = `rand_core`)_
 
 ```rust
 # #[cfg(feature="rand_core")] {
@@ -235,22 +239,23 @@ assert_eq!((hi << 32) | lo, x);
 
 ## 🔧 MSRV & Toolchain
 
-* Built with **stable Rust** (see CI). No explicit MSRV pinned yet; generally tracks stable toolchain.
-* Uses `edition = "2024"`.
+- Built with **stable Rust** (see CI). No explicit MSRV pinned yet; generally tracks stable toolchain.
+- Uses `edition = "2024"`.
 
 ---
 
 ## 🔒 Security
 
-* `Xoroshiro256State` is **not cryptographically secure**.
-* For cryptographic use-cases, enable `crypto` and use `CryptoRng256` (ChaCha20-based) seeded via `from_os()` when possible.
+- `Xoroshiro256State` is **not cryptographically secure**.
+- For cryptographic use-cases, enable `crypto` and use `CryptoRng256` (ChaCha20-based) seeded via `from_os()` when possible.
 
 ---
 
 ## 📚 References & Thanks
 
-* **xoroshiro / xoshiro** family by David Blackman & Sebastiano Vigna.
-* Design principles and constants follow the reference implementations.
+- **xoroshiro / xoshiro** family by David Blackman & Sebastiano Vigna.
+- **xoroshiro256** no bit waste version by Fabian Druschke. [Read more](https://github.com/martijnvanbrummelen/nwipe/blob/master/src/xor/README.md)
+- Design principles and constants follow the reference implementations.
 
 ---
 
