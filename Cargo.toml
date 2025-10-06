@@ -28,3 +28,12 @@ rustdoc-args = ["--cfg", "docsrs"]
 [package.metadata.test]
 default-features = false
 features = ["rand_core", "serde", "crypto"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "deny"
+cargo = "deny"
+pedantic = "deny"
+nursery = "deny"

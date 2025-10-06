@@ -1,4 +1,7 @@
 #![forbid(unsafe_code)]
+#![deny(clippy::all, clippy::cargo)]
+#![warn(clippy::pedantic, clippy::nursery)]
+#![allow(clippy::module_name_repetitions)]
 #![doc = r#"
 # xoroshiro256** PRNG (fast, non-cryptographic)
 
@@ -124,14 +127,16 @@ impl Xoroshiro256State {
         assert!((1..=4).contains(&key_length), "key_length must be 1..=4");
 
         let mut state = Self::default();
-        for i in 0..4 {
-            if i < key_length {
-                state.parts[i] = init_key[i];
+        let mut last = 0u64;
+        for (i, slot) in state.parts.iter_mut().enumerate() {
+            let val = if i < key_length {
+                init_key[i]
             } else {
-                let prev = state.parts[i - 1];
                 // LCG step: wraps on overflow (matches C semantics)
-                state.parts[i] = prev.wrapping_mul(6364136223846793005u64).wrapping_add(1);
-            }
+                last.wrapping_mul(6364136223846793005u64).wrapping_add(1)
+            };
+            *slot = val;
+            last = val;
         }
 
         // Avoid the forbidden all-zero state (degenerate).
@@ -143,8 +148,8 @@ impl Xoroshiro256State {
     }
 
     #[inline(always)]
-    fn rotl(x: u64, k: i32) -> u64 {
-        x.rotate_left(k as u32)
+    fn rotl(x: u64, k: u32) -> u64 {
+        x.rotate_left(k)
     }
 
     /// One step of xoroshiro256** → returns a **64-bit** output.
@@ -174,7 +179,7 @@ impl Xoroshiro256State {
     /// # Panics
     /// Panics if `buf.len() < 32`.
     #[inline(always)]
-    pub fn genrand_uint256_to_buf(&mut self, buf: &mut [u8]) {
+    pub fn genrand_uint256_to_buf(&self, buf: &mut [u8]) {
         assert!(buf.len() >= 32, "Buffer must have at least 32 bytes");
         for (i, &x) in self.parts.iter().enumerate() {
             buf[i * 8..(i + 1) * 8].copy_from_slice(&x.to_le_bytes());
@@ -201,7 +206,7 @@ impl RngCore for Xoroshiro256State {
 
     #[inline(always)]
     fn next_u64(&mut self) -> u64 {
-        Xoroshiro256State::next_u64(self)
+        Self::next_u64(self)
     }
 
     fn fill_bytes(&mut self, dest: &mut [u8]) {
@@ -421,14 +426,14 @@ mod tests {
     #[test]
     #[should_panic(expected = "Buffer must have at least 32 bytes")]
     fn dump_panics_on_small_buffer() {
-        let mut r = Xoroshiro256State::init([1, 2, 3, 4], 4);
+        let r = Xoroshiro256State::init([1, 2, 3, 4], 4);
         let mut buf = [0u8; 31];
         r.genrand_uint256_to_buf(&mut buf);
     }
 
     #[test]
     fn dump_writes_exact_32_bytes_little_endian() {
-        let mut r = Xoroshiro256State::init([1, 2, 3, 4], 4);
+        let r = Xoroshiro256State::init([1, 2, 3, 4], 4);
         let mut buf = [0u8; 32];
         r.genrand_uint256_to_buf(&mut buf);
         // reconstruct parts and compare

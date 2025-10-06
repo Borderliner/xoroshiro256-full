@@ -11,7 +11,7 @@
 
 ## ✨ Highlights
 
-* 🚀 **xoroshiro256**** core with 256-bit state (`4 × u64`).
+* 🚀 **xoroshiro256** core with 256-bit state (`4 × u64`).
 * 🧩 **Optional integrations** via Cargo features:
 
   * `rand_core` — implements `rand_core::RngCore` and `SeedableRng`.
@@ -268,4 +268,4 @@ cargo test --all-features
 
 ## 📜 License
 
-Licensed under **Apache-2.0**. See [LICENSE](LICENSE) for details.
+Licensed under **Apache-2.0**
