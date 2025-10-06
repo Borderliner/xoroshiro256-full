@@ -1,8 +1,10 @@
 [package]
 name = "xoroshiro256-full"
-version = "0.1.0"
+version = "0.1.3"
 edition = "2024"
 description = "⚡ **Fast**, 🧪 **deterministic**, and 🧰 **ergonomic** implementation of **xoroshiro256**** with **no bit waste**."
+keywords = ["rng", "random", "xoroshiro", "prng", "deterministic"]
+categories = ["algorithms", "no-std", "science", "simulation"]
 authors = ["Mohammadreza Hajianpour"]
 repository = "https://github.com/Borderliner/xoroshiro256-full"
 license = "Apache-2.0"

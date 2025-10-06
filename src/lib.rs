@@ -1,7 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::all, clippy::cargo)]
 #![warn(clippy::pedantic, clippy::nursery)]
-#![allow(clippy::module_name_repetitions)]
+#![allow(
+    clippy::module_name_repetitions,
+    clippy::doc_markdown,
+    clippy::missing_panics_doc
+)]
 #![doc = r#"
 # xoroshiro256** PRNG (fast, non-cryptographic)
 
@@ -123,6 +127,7 @@ impl Xoroshiro256State {
     /// let mut rng = Xoroshiro256State::init([1,2,3,4], 4);
     /// let _ = rng.next_u64();
     /// ```
+    #[must_use]
     pub fn init(init_key: [u64; 4], key_length: usize) -> Self {
         assert!((1..=4).contains(&key_length), "key_length must be 1..=4");
 
@@ -133,7 +138,9 @@ impl Xoroshiro256State {
                 init_key[i]
             } else {
                 // LCG step: wraps on overflow (matches C semantics)
-                last.wrapping_mul(6364136223846793005u64).wrapping_add(1)
+                last
+                    .wrapping_mul(6_364_136_223_846_793_005_u64)
+                    .wrapping_add(1)
             };
             *slot = val;
             last = val;
@@ -147,15 +154,15 @@ impl Xoroshiro256State {
         state
     }
 
-    #[inline(always)]
-    fn rotl(x: u64, k: u32) -> u64 {
+    #[inline]
+    const fn rotl(x: u64, k: u32) -> u64 {
         x.rotate_left(k)
     }
 
     /// One step of xoroshiro256** → returns a **64-bit** output.
     ///
     /// This is the fast, non-crypto output function.
-    #[inline(always)]
+    #[inline]
     pub fn next_u64(&mut self) -> u64 {
         // starstar output function
         let result = Self::rotl(self.parts[1].wrapping_mul(5), 7).wrapping_mul(9);
@@ -178,7 +185,7 @@ impl Xoroshiro256State {
     ///
     /// # Panics
     /// Panics if `buf.len() < 32`.
-    #[inline(always)]
+    #[inline]
     pub fn genrand_uint256_to_buf(&self, buf: &mut [u8]) {
         assert!(buf.len() >= 32, "Buffer must have at least 32 bytes");
         for (i, &x) in self.parts.iter().enumerate() {
@@ -191,7 +198,7 @@ impl Xoroshiro256State {
 
 #[cfg(feature = "rand_core")]
 impl RngCore for Xoroshiro256State {
-    #[inline(always)]
+    #[inline]
     fn next_u32(&mut self) -> u32 {
         // Use cached low 32 if available; otherwise generate once and split.
         if let Some(lo) = self.u32_spare.take() {
@@ -199,12 +206,12 @@ impl RngCore for Xoroshiro256State {
         }
         let x = self.next_u64();
         let hi = (x >> 32) as u32;
-        let lo = x as u32;
+        let lo = (x & 0xFFFF_FFFF) as u32;
         self.u32_spare = Some(lo);
         hi
     }
 
-    #[inline(always)]
+    #[inline]
     fn next_u64(&mut self) -> u64 {
         Self::next_u64(self)
     }
@@ -220,11 +227,10 @@ impl RngCore for Xoroshiro256State {
             if take < n {
                 // shift remaining spare down
                 self.byte_spare.copy_within(take..n, 0);
-                self.byte_spare_len = (n - take) as u8;
+                self.byte_spare_len = u8::try_from(n - take).expect("spare len <= 8");
                 return; // dest satisfied entirely from spare
-            } else {
-                self.byte_spare_len = 0;
             }
+            self.byte_spare_len = 0;
             written += take;
         }
 
@@ -243,7 +249,7 @@ impl RngCore for Xoroshiro256State {
             let leftover = 8 - need;
             if leftover > 0 {
                 self.byte_spare[..leftover].copy_from_slice(&r[need..]);
-                self.byte_spare_len = leftover as u8;
+                self.byte_spare_len = u8::try_from(leftover).expect("leftover <= 8");
             }
         }
     }
@@ -275,7 +281,7 @@ impl SeedableRng for Xoroshiro256State {
             x ^= x >> 12;
             x ^= x << 25;
             x ^= x >> 27;
-            *slot = x.wrapping_mul(2685821657736338717);
+            *slot = x.wrapping_mul(2_685_821_657_736_338_717);
         }
         Self::init(parts, 4)
     }
@@ -315,6 +321,7 @@ mod crypto_rng {
 
     impl CryptoRng256 {
         /// Seed from OS entropy (recommended).
+        #[must_use]
         pub fn from_os() -> Self {
             let mut seed = <ChaCha20Rng as SeedableRng>::Seed::default(); // [u8; 32]
             getrandom(&mut seed).expect("OS randomness unavailable");
@@ -324,6 +331,7 @@ mod crypto_rng {
         }
 
         /// Seed from a user-provided 32-byte seed (deterministic).
+        #[must_use]
         pub fn from_seed(seed: [u8; 32]) -> Self {
             Self {
                 inner: ChaCha20Rng::from_seed(seed),
@@ -333,7 +341,7 @@ mod crypto_rng {
         /// Fill `buf` with CSPRNG output.
         #[inline]
         pub fn fill_bytes(&mut self, buf: &mut [u8]) {
-            self.inner.fill_bytes(buf)
+            self.inner.fill_bytes(buf);
         }
 
         /// Next `u64` from CSPRNG.
@@ -353,7 +361,7 @@ mod crypto_rng {
             self.inner.next_u64()
         }
         fn fill_bytes(&mut self, dest: &mut [u8]) {
-            self.inner.fill_bytes(dest)
+            self.inner.fill_bytes(dest);
         }
         fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
             self.inner.try_fill_bytes(dest)
@@ -409,10 +417,10 @@ mod tests {
     #[test]
     fn determinism_same_seed_same_sequence() {
         let seed = [
-            0xAABBCCDDEEFF0011,
-            0x1122334455667788,
-            0x99AABBCCDDEEFF00,
-            0x1234567890ABCDEF,
+            0xAABB_CCDD_EEFF_0011,
+            0x1122_3344_5566_7788,
+            0x99AA_BBCC_DDEE_FF00,
+            0x1234_5678_90AB_CDEF,
         ];
         let mut r1 = Xoroshiro256State::init(seed, 4);
         let mut r2 = Xoroshiro256State::init(seed, 4);
@@ -474,8 +482,8 @@ mod tests {
     #[cfg(feature = "rand_core")]
     #[test]
     fn seed_from_u64_reproducible() {
-        let mut r1 = Xoroshiro256State::seed_from_u64(123456789);
-        let mut r2 = Xoroshiro256State::seed_from_u64(123456789);
+        let mut r1 = Xoroshiro256State::seed_from_u64(123_456_789);
+        let mut r2 = Xoroshiro256State::seed_from_u64(123_456_789);
         for _ in 0..16 {
             assert_eq!(r1.next_u64(), r2.next_u64());
         }
@@ -527,8 +535,8 @@ mod tests {
         let mut a = Xoroshiro256State::seed_from_u64(9999);
         let mut b = Xoroshiro256State::seed_from_u64(9999);
         let x = a.next_u64();
-        let hi = b.next_u32() as u64;
-        let lo = b.next_u32() as u64;
+        let hi = u64::from(b.next_u32());
+        let lo = u64::from(b.next_u32());
         assert_eq!((hi << 32) | lo, x);
     }
 
